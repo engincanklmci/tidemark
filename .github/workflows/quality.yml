@@ -1,0 +1,110 @@
+name: quality
+
+# The promise of this repo is "one file, no network, no build, no assets".
+# CI fails if any part of that stops being true, and it re-checks the game
+# contract the README advertises: six seeded pieces, five palettes, a
+# synthesised piano, a local leaderboard. Scores the README so the window
+# display cannot rot.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  single-file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: index.html must exist and stay reasonably sized
+        run: |
+          test -f index.html || { echo "index.html is gone"; exit 1; }
+          bytes=$(wc -c < index.html | tr -d ' ')
+          echo "index.html: ${bytes} bytes"
+          if [ "$bytes" -gt 150000 ]; then
+            echo "index.html grew past 150 KB — the single-file promise is getting expensive"
+            exit 1
+          fi
+
+      - name: no external resource may be fetched
+        run: |
+          hits=$(grep -nE 'src="https?:|href="https?:.*(css|js|woff|png|jpg|jpeg|svg|gif)|@import|fetch\(|XMLHttpRequest|new Image\(\)\.src *= *.{0,2}http|importScripts' index.html || true)
+          if [ -n "$hits" ]; then
+            echo "index.html references the network:"
+            echo "$hits"
+            exit 1
+          fi
+          echo "no external references — the game runs offline"
+
+      - name: markup sanity
+        run: |
+          node -e '
+          const fs = require("fs");
+          const h = fs.readFileSync("index.html", "utf8");
+          const count = (re) => (h.match(re) || []).length;
+          const open = count(/<script\b/g), close = count(/<\/script>/g);
+          if (open !== close) { console.error(`script tags unbalanced: ${open}/${close}`); process.exit(1); }
+          const so = count(/<style\b/g), sc = count(/<\/style>/g);
+          if (so !== sc) { console.error(`style tags unbalanced: ${so}/${sc}`); process.exit(1); }
+          const bo = count(/<button\b/g), bc = count(/<\/button>/g);
+          if (bo !== bc) { console.error(`button tags unbalanced: ${bo}/${bc}`); process.exit(1); }
+          if (!/<canvas\b/.test(h)) { console.error("the current canvas disappeared"); process.exit(1); }
+          console.log(`markup ok: ${open} script, ${so} style, ${bo} button blocks`);
+          '
+
+      - name: the game contract the README claims
+        run: |
+          node -e '
+          const fs = require("fs");
+          const h = fs.readFileSync("index.html", "utf8");
+          const need = [
+            [/function rng\(seed\)/, "the pieces are no longer generated from a fixed seed, so scores stop being comparable"],
+            [/0x6D2B79F5/, "the seeded generator is no longer mulberry32, which silently re-rolls every piece"],
+            [/AudioContext/, "the piano is no longer synthesised in-browser"],
+            [/localStorage/, "the nickname board or the settings no longer survive a reload"],
+            [/tidemark\.save\.v1/, "the save blob changed keys — the README and old saves no longer match"],
+            [/(prefers-reduced-motion)/, "reduced-motion is no longer honoured"],
+            [/role="status"/, "the rank pill is no longer announced as a live status region"],
+          ];
+          for (const [re, why] of need) {
+            if (!re.test(h)) { console.error(why); process.exit(1); }
+          }
+          const pieces = (h.match(/bLo:/g) || []).length;
+          if (pieces !== 6) { console.error(`the README sells six pieces, the file defines ${pieces}`); process.exit(1); }
+          const themes = (h.match(/ink:"#/g) || []).length;
+          if (themes !== 5) { console.error(`the README sells five themes, the file defines ${themes}`); process.exit(1); }
+          const judged = (h.match(/judged: *\{/g) || []).length;
+          if (judged !== 2) { console.error(`both EN and TR tables must carry the judgement words (found ${judged})`); process.exit(1); }
+          const ladders = (h.match(/ranks: *\[/g) || []).length;
+          if (ladders !== 2) { console.error(`the rank ladder is missing from a language (found ${ladders})`); process.exit(1); }
+          const langs = (h.match(/introSteps: *\[/g) || []).length;
+          if (langs !== 2) { console.error(`the first-run tour must exist in both languages (found ${langs})`); process.exit(1); }
+          console.log(`contract ok: ${pieces} pieces, ${themes} palettes, ${judged} judgement tables, ${ladders} rank ladders, ${langs} tour tables`);
+          '
+
+      - name: the game logic must still parse as JavaScript
+        run: |
+          node -e '
+          const fs = require("fs");
+          const h = fs.readFileSync("index.html", "utf8");
+          const blocks = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+          if (!blocks.length) { console.error("no inline script found"); process.exit(1); }
+          blocks.forEach((b, i) => {
+            try { new Function(b); }
+            catch (e) { console.error(`script block ${i} does not parse: ${e.message}`); process.exit(1); }
+          });
+          console.log(`js ok: ${blocks.length} inline block(s), ${blocks.join("").length} chars`);
+          '
+
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: score the README
+        run: npx github:engincanklmci/readmefit . --quiet --min 90
