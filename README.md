@@ -42,8 +42,10 @@ Double-clicking the file works. Nothing is fetched, nothing is uploaded, and the
   plays itself. Those runs are marked `solo` on the board and kept apart from both-hand scores.
 - **The tide is the timer.** Water climbs the staff while you hold a streak and drains when you drop
   it. A run that never loses a note finishes with the piece still in flood.
-- **Three misses and the piece goes back.** The report measures what you actually struck: accuracy,
-  the longest hold, two-hand notes, time at the mark.
+- **Eighteen lost notes go under, not three.** Every miss costs the streak on the spot, but the staff
+  only drains a line on every sixth loss, and a 22-note hold buys one back — a slip is a setback, not
+  a verdict. The report measures what you actually struck: accuracy, the longest hold, two-hand
+  notes, time at the mark.
 - **Eight ranks from a harbour, not an army.** Drifter → Wader → Skiffhand → Boatman → Oarsman →
   Navigator → Tidesworn → Harbourmaster, at 0 / 12 000 / 24 000 / 40 000 / 62 000 / 95 000 /
   145 000 / 210 000. The ladder was measured against real clean runs, not guessed.
