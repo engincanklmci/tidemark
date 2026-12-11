@@ -2,6 +2,7 @@
 
 **Two currents, one mark, two hands — six original piano pieces in one HTML file. No dependencies, no assets, no network.**
 
+[![Play now](https://img.shields.io/badge/play-live%20demo-e8b04b?style=flat-square)](https://engincanklmci.github.io/tidemark/)
 ![One file](https://img.shields.io/badge/one%20file-133%20KB-9a7b4f?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-7fb069?style=flat-square)
 ![Requests](https://img.shields.io/badge/requests-after%20load-0-7fb069?style=flat-square)
