@@ -333,21 +333,31 @@
 		.stats{gap:10px 12px}
 		.nick input{width:min(190px,58%)}
 		.brand{display:none}
-		/* the score owns the top-left corner here, so the controls have to own the
-		   top-right: with the wordmark hidden, space-between parked the pill row back
-		   at x=14 and the score printed straight through "EMBER" */
-		#hud .top{justify-content:flex-end}
-		/* the score moves into the top-left corner and the pills keep the top-right:
-		   a centred score at 390px tall runs straight into "SOUND ON" */
+		/* The controls own the top-LEFT corner and the score owns the top-right. It used to be
+		   the other way round, but the lanes run the LONG side: the bright hand's top band
+		   covers x 422-844 x y 0-106, so a pill row parked at the top-right sat on it and took
+		   32% of that lane's hit area - mid-run a thumb aiming at the top band toggled the hand
+		   mode instead of striking it. The deep hand's innermost band (x 0-422 x y 0-252) is
+		   the only region wide enough to spare a 44px row, and it is the one the top-left
+		   corner falls in. The score is text on a pointer-events:none strip, so the right
+		   corner costs the field nothing. With the wordmark hidden, flex-start parks the row
+		   at x=14; it must never wrap here - a second row doubles the dead strip. */
+		#hud .top{justify-content:flex-start}
+		.pills{justify-content:flex-start;flex-wrap:nowrap;pointer-events:none}
+		/* the gaps between pills are not buttons: let them fall through to the canvas so only
+		   the four 44px targets cost the field anything */
+		.pill{pointer-events:auto}
+		/* the score moves to the top-right corner: a centred score at 390px tall runs
+		   straight into "SOUND ON", and the pills can no longer move out of its way */
 		.strip.t{top:max(10px,env(safe-area-inset-top))}
 		.strip.t>div:first-child{display:none}
-		.strip.t>div:nth-child(2){flex:0 1 auto;max-width:46%;min-width:0}
+		.strip.t>div:nth-child(2){flex:0 1 auto;max-width:46%;min-width:0;margin-left:auto}
 		.strip.b{bottom:max(8px,env(safe-area-inset-bottom))}
-		#scoreWrap{text-align:left}
+		#scoreWrap{text-align:right}
 		#score{font-size:clamp(20px,4.6vh,30px)}
 		#scoreLab,#hint{display:none}
-		#metaRow{margin-top:3px;justify-content:flex-start;gap:9px}
-		#highwater{font-size:9.5px;letter-spacing:.2em;text-align:left}
+		#metaRow{margin-top:3px;justify-content:flex-end;gap:9px}
+		#highwater{font-size:9.5px;letter-spacing:.2em;text-align:right}
 		#pieceLab{font-size:9.5px;text-align:left}
 		#judge{text-align:right}
 		.card{padding:14px clamp(14px,2.4vw,22px);width:min(820px,calc(100vw - 24px))}
