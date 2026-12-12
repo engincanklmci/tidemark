@@ -1,4 +1,4 @@
-/* TIDEMARK acceptance harness — 22 gates, one PASS/FAIL line each, ending in
+/* TIDEMARK acceptance harness — 25 gates, one PASS/FAIL line each, ending in
      == N PASS / M FAIL ==
    Every gate is a behaviour the shipped index.html has to show in a real browser:
    the file is booted in headless Chrome over CDP, driven with trusted key events
@@ -19,7 +19,7 @@ const FILE = 'file://' + path.join(ROOT, 'index.html');
 const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const SHOTS = path.join(ROOT, 'docs');
 const PORT = Number(process.env.PORT || 9471);
-const UDD = path.join(os.tmpdir(), 'tidemark-22-' + PORT);
+const UDD = path.join(os.tmpdir(), 'tidemark-25-' + PORT);
 
 const CHROME = process.env.CHROME || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -723,6 +723,79 @@ const KEYCODES = {
     gate('HUD rank pill is live during play and tracks the score', ok,
       `start "${m[0].name}" ${m[0].idx} ${m[0].fill} @${m[0].score} -> "${m[1].name}" ${m[1].idx} ${m[1].fill} @${m[1].score} (threshold ${ladder[1]}) -> "${m[2].name}" ${m[2].fill} @${m[2].score}; at ${after.mode} "${after.name}" ${after.idx} ${after.fill} @${walk.score} expect=${after.expect} title="${after.title}" role=${after.role}/${after.live} inPills=${after.inPills}; hidden on report=${ended.on === false}`);
     if (!ok) console.log('     diag ' + JSON.stringify({ m, after, ladder, walk }));
+  }
+
+  /* ============ 23. windows sit inside every lane gap ============ */
+  {
+    const win = await json(`
+      var g = window.__game, w = g.windows(), per = [], worst = null;
+      g.pieces().forEach(function(x){
+        var last = {}, min = 9;
+        for (var i = 0; i < x.ev.length; i++){
+          var e = x.ev[i], k = e.hand + ':' + e.lane;
+          if (last[k] !== undefined && e.t - last[k] < min) min = +(e.t - last[k]).toFixed(3);
+          last[k] = e.t;
+        }
+        per.push({ id: x.def.id, min: min });
+        if (!worst || min < worst.min) worst = { id: x.def.id, min: min };
+      });
+      return JSON.stringify({ w: w, per: per, worst: worst });`);
+    const need = 2 * win.w.late + 0.02;      /* no tap can ever answer two notes */
+    const ok = win.per.every(p => p.min >= need) && win.w.perf >= 0.08 &&
+      win.w.good > win.w.perf && win.w.late > win.w.good && win.w.late <= 0.22;
+    gate('judgement windows never straddle a lane gap', ok,
+      `windows ${win.w.perf}/${win.w.good}/${win.w.late}s; tightest same-lane gap ${win.worst.min}s (${win.worst.id}) = x${(win.worst.min / win.w.late).toFixed(2)} the late window, floor ${need.toFixed(2)}s; per piece [${win.per.map(p => p.id + ':' + p.min).join(' ')}]`);
+  }
+
+  /* ============ 24. every piece opens thinner and slower ============ */
+  {
+    const ramp = await json(`
+      var g = window.__game, out = g.pieces().map(function(x){
+        var bound = [0]; for (var b = 0; b < x.def.bars; b++) bound.push(bound[b] + x.barLen * x.ramp[b]);
+        var a = [0, 0], body = 0, bodyBars = 0;
+        for (var i = 0; i < x.ev.length; i++){ var t = x.ev[i].t;
+          if (t < bound[2]) a[0]++; else if (t < bound[4]) a[1]++; else if (t >= bound[5]) body++; }
+        for (var b = 5; b < x.def.bars; b++) bodyBars++;
+        return { id: x.def.id, r0: x.ramp[0], r4: x.ramp[4],
+          d01: +(a[0] / 2).toFixed(2), d23: +(a[1] / 2).toFixed(2), db: +(body / bodyBars).toFixed(2) };
+      });
+      return JSON.stringify(out);`);
+    const ok = ramp.every(x => x.r0 >= 1.12 && x.r4 === 1 &&
+      x.d01 <= 0.85 * x.db && x.d23 <= 1.05 * x.db && x.d01 < x.d23 + 0.01);
+    gate('every piece opens thinner and slower than its own body', ok,
+      ramp.map(x => `${x.id} beat x${x.r0} d01 ${x.d01}/${x.db} d23 ${x.d23}/${x.db}`).join(' | '));
+  }
+
+  /* ============ 25. twelve early losses heal; the budget affords 24 ============ */
+  {
+    const half = await json(`
+      var g = window.__game; g.reset(); g.lang('en'); g.menu(); g.hands('B');
+      document.querySelector('[data-piece="0"]').click(); g.start();
+      var st = g.state(), seen = 0, cut = 0;
+      for (var i = 0; i < st.piece.ev.length; i++){ var e = st.piece.ev[i]; if (e.auto) continue;
+        seen++; if (seen === 12){ cut = +(e.t + 0.01).toFixed(3); break; } }
+      g.autoplay(cut, 'sloppy');
+      g.pause();   /* freeze the clock: the rAF loop must not eat notes between evals */
+      return JSON.stringify({ lost: st.lost, pips: st.pips, lostRun: st.lostRun, mode: g.mode() });`);
+    const done = await json(`
+      var g = window.__game; g.resume(); g.autoplay(undefined, 'sloppy');
+      if (g.mode() === 'play') g.over();
+      var st = g.state();
+      return JSON.stringify({ mode: g.mode(), lost: st.lost, hits: st.hits, pips: st.pips,
+        lostRun: st.lostRun, score: st.score, judged: st.judged });`);
+    const drown = await json(`
+      var g = window.__game, w = g.windows();
+      g.menu(); g.hands('B'); document.querySelector('[data-piece="3"]').click(); g.start();
+      g.autoplay(undefined, 'drown');
+      var st = g.state();
+      return JSON.stringify({ mode: g.mode(), lost: st.lost, pips: st.pips, budget: 3 * w.missStep,
+        step: w.missStep, refund: w.refund, chart: g.chart(), judged: st.judged });`);
+    const ok = half.lost >= 12 && half.pips === 2 &&
+      done.mode === 'report' && done.pips === 3 && done.lostRun === 0 && done.hits >= 40 && done.score > 0 &&
+      drown.mode === 'report' && drown.lost === drown.budget && drown.budget === 24 && drown.judged < drown.chart;
+    gate('twelve dropped notes still finish the gentlest piece, and clean hold buys the line back', ok,
+      `after 12 losses: pips ${half.pips}/3 ledger ${half.lostRun}; whole run: mode ${done.mode} lost ${done.lost} hits ${done.hits} pips ${done.pips} score ${done.score}; drown bot: ${drown.lost} losses to go under (${drown.step} x 3), refunded at a ${drown.refund}-note hold`);
+    await json('window.__game.menu(); return 1');
   }
 
   /* ============ 15 + 16. tutorial advances, and the watch stage plays real bars ============ */

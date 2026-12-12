@@ -1053,17 +1053,30 @@ var PIECE_DEFS = [
 ];
 
 /**
+  * The opening ramp, same shape in every piece: two bars at a longer beat with
+  * half the melody, two more at three-quarters, notated density and tempo from
+  * bar five. The body of a piece is untouched — the gentleness is only the door.
+  */
+function barEase(bar){
+	if (bar < 2) return { tempo:1.16, keep:0.5 };
+	if (bar < 4) return { tempo:1.06, keep:0.75 };
+	return { tempo:1, keep:1 };
+}
+
+/**
   * Hand 0 = deep (left, bass), hand 1 = bright (right, treble). Both hands are
   * written for every piece; the run only judges the hand the player chose.
   */
 function buildPiece(def){
 	var R = rng(def.seed), sc = SCALES[def.sc], spb = 60 / def.bpm, beats = def.meter || 4;
-	var raw = [], bar, k;
+	var raw = [], bar, k, ramp = [], barStart = 0;
 	for (bar = 0; bar < def.bars; bar++){
+		var ease = barEase(bar), spbB = spb * ease.tempo;
+		ramp.push(ease.tempo);
+		var barLen = spbB * beats, t0 = barStart; barStart += barLen;
 		var rootDeg = def.prog[bar % def.prog.length];
 		var kind = (def.kind === "stride" || def.kind === "run") ? "seventh" : "triad";
 		var ch = chordDegs(sc, rootDeg, kind);
-		var t0 = bar * spb * beats, barLen = spb * beats;
 				/* slots: keeping the phrase inside the bar is what makes it breathe */
 		var slots = (def.kind === "run" || def.kind === "nocturne" || def.kind === "waltz") ? beats * 2 : beats;
 		var phrase = makePhrase(R, sc, rootDeg, slots, def.kind === "chorale" ? 0 : 7, ch);
@@ -1073,32 +1086,36 @@ function buildPiece(def){
 		/* ---- the deep hand: an ostinato the left hand can actually hold ---- */
 		var lh = [];
 		if (def.kind === "lull"){
-			for (k = 0; k < beats; k += 2) lh.push({ t:t0 + k * spb, deg:ch[0] + (k === 2 && R() < 0.4 ? 4 : 0),
-				oct:0, vel:0.52 - k * 0.05, dur:spb * 1.9, accent:k === 0 ? 1 : 0.6 });
+			for (k = 0; k < beats; k += 2) lh.push({ t:t0 + k * spbB, deg:ch[0] + (k === 2 && R() < 0.4 ? 4 : 0),
+				oct:0, vel:0.52 - k * 0.05, dur:spbB * 1.9, accent:k === 0 ? 1 : 0.6 });
 		} else if (def.kind === "waltz"){
-			lh.push({ t:t0, deg:ch[0] - 7, oct:0, vel:0.68, dur:spb * 1.1, accent:1 });
-			for (k = 1; k < beats; k++) lh.push({ t:t0 + k * spb, deg:ch[k % ch.length], oct:0,
-				vel:0.38, dur:spb * 0.9, accent:0.5 });
+			lh.push({ t:t0, deg:ch[0] - 7, oct:0, vel:0.68, dur:spbB * 1.1, accent:1 });
+			for (k = 1; k < beats; k++) lh.push({ t:t0 + k * spbB, deg:ch[k % ch.length], oct:0,
+				vel:0.38, dur:spbB * 0.9, accent:0.5 });
 		} else if (def.kind === "nocturne"){
 			var ord = [0, 2, 1, 3, 1, 2];
 			for (k = 0; k < beats * 2; k++){
+				/* the rolling eighths ARE this piece's body: the ramp bars walk them
+				  in — quarters, then a dotted lift — before the ostinato runs full */
+				if (bar < 2 && k % 2 === 1) continue;
+				if (bar >= 2 && bar < 4 && k % 4 === 3) continue;
 				var d = ch[ord[k % ord.length] % ch.length] + (k > beats ? 7 : 0);
-				lh.push({ t:t0 + k * spb / 2, deg:d, oct:0, vel:k === 0 ? 0.6 : 0.36, dur:spb * 1.6,
+				lh.push({ t:t0 + k * spbB / 2, deg:d, oct:0, vel:k === 0 ? 0.6 : 0.36, dur:spbB * 1.6,
 					accent:k === 0 ? 1 : 0.5 });
 			}
 		} else if (def.kind === "stride"){
 			for (k = 0; k < beats; k++){
-				if (k % 2 === 0) lh.push({ t:t0 + k * spb, deg:ch[k === 2 ? 2 : 0] - 7, oct:0, vel:0.6,
-					dur:spb * 0.7, accent:k === 0 ? 1 : 0.7 });
-				else lh.push({ t:t0 + k * spb + spb * 0.34, deg:ch[k % ch.length], oct:0, vel:0.44,
-					dur:spb * 0.5, accent:0.55 });
+				if (k % 2 === 0) lh.push({ t:t0 + k * spbB, deg:ch[k === 2 ? 2 : 0] - 7, oct:0, vel:0.6,
+					dur:spbB * 0.7, accent:k === 0 ? 1 : 0.7 });
+				else lh.push({ t:t0 + k * spbB + spbB * 0.34, deg:ch[k % ch.length], oct:0, vel:0.44,
+					dur:spbB * 0.5, accent:0.55 });
 			}
 		} else if (def.kind === "run"){
-			for (k = 0; k < beats; k++) lh.push({ t:t0 + k * spb, deg:(k % 2 ? ch[2] : ch[0]) - 7, oct:0,
-				vel:0.5, dur:spb * 0.5, accent:k === 0 ? 1 : 0.65 });
+			for (k = 0; k < beats; k++) lh.push({ t:t0 + k * spbB, deg:(k % 2 ? ch[2] : ch[0]) - 7, oct:0,
+				vel:0.5, dur:spbB * 0.5, accent:k === 0 ? 1 : 0.65 });
 		} else { /* chorale: one long pedalling note plus a mid voice */
-			lh.push({ t:t0, deg:ch[0] - 7, oct:0, vel:0.56, dur:spb * beats * 0.92, accent:1 });
-			if (R() < 0.6) lh.push({ t:t0 + spb * 2, deg:ch[1], oct:0, vel:0.34, dur:spb * 2.4, accent:0.5 });
+			lh.push({ t:t0, deg:ch[0] - 7, oct:0, vel:0.56, dur:spbB * beats * 0.92, accent:1 });
+			if (R() < 0.6) lh.push({ t:t0 + spbB * 2, deg:ch[1], oct:0, vel:0.34, dur:spbB * 2.4, accent:0.5 });
 		}
 		for (k = 0; k < lh.length; k++){
 			var bm = fold(41 + def.key + degToSemi(sc, lh[k].deg), def.bLo, def.bHi);
@@ -1110,6 +1127,8 @@ function buildPiece(def){
 		for (k = 0; k < slots; k++){
 			var p = phrase[k];
 			if (p.rest) continue;
+			/* the ramp thins the melody, never the downbeat: bar one stays an anchor */
+			if (k > 0 && ease.keep < 1 && R() >= ease.keep) continue;
 			var tm = fold(72 + def.key + degToSemi(sc, p.deg), def.tLo, def.tHi);
 			var midis = [tm];
 			/* a third or a sixth under the melody note is one gesture, not two taps */
@@ -1122,13 +1141,15 @@ function buildPiece(def){
 			var push = (def.kind === "nocturne" || def.kind === "waltz" || def.kind === "run") &&
 								  k > 0 && R() < (def.kind === "run" ? 0.3 : def.kind === "waltz" ? 0.5 : 0.62) ? half * 0.5 : 0;
 			raw.push({ t:t0 + k * half + push, hand:1, midis:midis, vel:0.42 + p.accent * 0.4,
-				dur:half * (p.held ? 2.6 : 1.5) + (def.kind === "chorale" ? spb : 0), accent:p.accent, bar:bar, beat:k });
+				dur:half * (p.held ? 2.6 : 1.5) + (def.kind === "chorale" ? spbB : 0), accent:p.accent, bar:bar, beat:k });
 		}
 
-		/* ---- the seam: an explicit two-hand chord on the first beat of most bars ---- */
-		if (def.kind !== "lull" && bar % 2 === 0 && R() < 0.85){
+		/* ---- the seam: an explicit two-hand chord on the first beat of most bars,
+		  but never in the four ramp bars: a two-hand gesture is the last thing a
+		  first-time player needs to be handed. */
+		if (def.kind !== "lull" && bar >= 4 && bar % 2 === 0 && R() < 0.85){
 			var top = fold(76 + def.key + degToSemi(sc, ch[0] + 7), def.tLo, def.tHi);
-			raw.push({ t:t0, hand:1, midis:[top], vel:0.78, dur:spb * 1.6, accent:1, bar:bar, beat:0, seam:true });
+			raw.push({ t:t0, hand:1, midis:[top], vel:0.78, dur:spbB * 1.6, accent:1, bar:bar, beat:0, seam:true });
 		}
 	}
 
@@ -1165,21 +1186,27 @@ function buildPiece(def){
 			e.lo = lo; e.hi = hi;
 		}
 	}
-	/* mark the notes that ask for both hands at once */
+		/* nothing closer than MINLANE on one lane, or the chart stops being playable:
+		  the widest late window must answer one note or none, never either. A dropped
+		  off-beat leaves a rest — the melody still lands where it always landed. */
+	var clean = [], next = [];
+	for (i = 0; i < 6; i++) next.push(-9);
 	for (i = 0; i < ev.length; i++){
-		for (var j = i + 1; j < ev.length && ev[j].t - ev[i].t < 0.02; j++){
-			if (ev[j].hand !== ev[i].hand){ ev[i].both = true; ev[j].both = true; }
-		}
-	}
-		/* nothing closer than 0.1 s on one hand, or the chart stops being playable */
-	var clean = [], next = [-9, -9];
-	for (i = 0; i < ev.length; i++){
-		if (ev[i].t - next[ev[i].hand] < 0.1) continue;
-		next[ev[i].hand] = ev[i].t;
+		var lk = ev[i].hand * 3 + clamp(ev[i].lane, 0, 2);
+		if (ev[i].t - next[lk] < MINLANE) continue;
+		next[lk] = ev[i].t;
 		clean.push(ev[i]);
 	}
+	/* mark the notes that ask for both hands at once — after the lane floor, so a
+	  bridge is never drawn to a note the floor removed */
+	for (i = 0; i < clean.length; i++) clean[i].both = false;
+	for (i = 0; i < clean.length; i++){
+		for (var j = i + 1; j < clean.length && clean[j].t - clean[i].t < 0.02; j++){
+			if (clean[j].hand !== clean[i].hand){ clean[i].both = clean[j].both = true; }
+		}
+	}
 	var lastT = clean.length ? clean[clean.length - 1].t : 0;
-	return { def:def, ev:clean, spb:spb, beats:beats, barLen:spb * beats, len:lastT + spb * 2.6 };
+	return { def:def, ev:clean, spb:spb, beats:beats, barLen:spb * beats, len:lastT + spb * 2.6, ramp:ramp };
 }
 var PIECES = null;
 function pieces(){
@@ -1191,17 +1218,25 @@ function pieces(){
 /* STATE */
 var MODE = "intro";              /* intro | menu | play | paused | report | board | credits */
 var LEAD = 1.7;                  /* seconds a note is visible before it must be struck */
-var W_PERF = 0.052, W_GOOD = 0.104, W_LATE = 0.166;
+var W_PERF = 0.09, W_GOOD = 0.15, W_LATE = 0.18;
 var SYNC = 0.045;                /* both hands inside this window are one gesture */
-/* Measured, not guessed: perfect both-hand runs score 42.6k (harbour) 45.5k 109k
-	  135k 170k 232k (lowtide); a 97 % run with a few slips scores 15.3k 15.7k 25.9k
-	  30.5k 36.6k 47.2k. The ladder straddles both bands. */
-var RANKS_AT = [0, 12000, 24000, 40000, 62000, 95000, 145000, 210000];
+/* The miss budget, eased the house way (same philosophy as KEYRING's strings):
+   a loss costs the streak on the spot, one of 3 staff lines drains only every
+   eighth loss — 24 losses go under, not 18 — and an 18-note hold both clears
+   the ledger and buys a line back, so a bad opening can heal. */
+var MISS_STEP = 8, REFUND_STREAK = 18;
+var MINLANE = 0.40;              /* floor on a same-lane gap; see the chart gate */
+/* Measured, not guessed, on the eased build: perfect both-hand clean runs score
+   35.3k (harbour) 102.9k 202.8k (lowtide) 121.8k 92.3k 44.8k; the deterministic
+   97 % human-offset run scores 15.2k 27.1k 46.9k 31.3k 25.6k 17.3k. Every rung
+   sits under the highest clean it can be earned on; rung eight only clears on
+   a near-perfect Low Tide, and a perfect Harbour Light lands mid-ladder. */
+var RANKS_AT = [0, 9000, 18000, 30000, 46000, 72000, 115000, 160000];
 
 var S = {
 	piece:null, tut:false, idx:0, now:-1.6, score:0, combo:0, best:0, hits:0, judged:0, lost:0,
 	sync:0, syncTot:0, pips:3, lostRun:0, streak:0, heat:0, high:0, lastBar:-1, startedAt:0, elapsed:0,
-	finished:false, clean:true, hand:"B", hitH:[0,0], totH:[0,0], lostH:[0,0], cap:null, capT:0, step:-1, stepTot:0
+	finished:false, clean:true, hand:"B", hitH:[0,0], totH:[0,0], lostH:[0,0], cap:null, capT:0, step:-1, stepTot:0, sloppyN:0
 };
 var bursts = [], parts = [], motes = [], flashes = [0,0,0,0,0,0];
 var markPulse = 0, edgeFlash = 0, bloom = 0, shake = 0, tideWave = 0;
@@ -1336,7 +1371,7 @@ function beginChart(piece, tut){
 	S.score = 0; S.combo = 0; S.best = 0; S.hits = 0; S.judged = 0; S.lost = 0;
 	S.sync = 0; S.syncTot = 0; S.pips = 3; S.lostRun = 0; S.streak = 0; S.heat = 0; S.high = 0;
 	S.lastBar = -1; S.startedAt = performance.now(); S.elapsed = 0; S.finished = false;
-	S.clean = true; S.cap = null; S.capT = 0; S.step = -1; S.stepTot = 0;
+	S.clean = true; S.cap = null; S.capT = 0; S.step = -1; S.stepTot = 0; S.sloppyN = 0;
 	AIM.hand = 0; AIM.lane = 1;
 	S.hand = tut ? "B" : selHands;
 	S.hitH = [0,0]; S.totH = [0,0]; S.lostH = [0,0];
@@ -1465,7 +1500,7 @@ function resolve(e, dt, quiet){
 	S.combo++; S.streak++;
 	if (S.combo > S.best) S.best = S.combo;
 	S.heat = Math.min(1, S.heat + (kind === "perfect" ? 0.07 : 0.04));
-	if (S.streak > 0 && S.streak % 22 === 0) { S.lostRun = 0; if (S.pips < 3) S.pips++; }
+	if (S.streak > 0 && S.streak % REFUND_STREAK === 0) { S.lostRun = 0; if (S.pips < 3) S.pips++; }
 	if (S.streak >= 90 && S.high <= 0) { S.high = 10; highOn(); }
 	say(held ? "held" : kind, 1);
 	soundEvent(e, kind, 1);
@@ -1507,11 +1542,11 @@ function missed(e){
 	bursts.push({ x:p[0], y:p[1], t:0, life:0.5, hand:e.hand, kind:"miss", big:false });
 	breakCombo("miss", false);
 	kick(0.8);
-		/* a loss costs the combo at once and a bank line only every six: ending a
+		/* a loss costs the combo at once and a bank line only every eighth: ending a
 		  piece on three slips would read as punishment for trying the hard one. */
 	if (!S.tut) {
 		S.lostRun++;
-		if (S.lostRun % 6 === 0) { S.pips--; if (S.pips <= 0) { paintHud(true); finish(false); return; } }
+		if (S.lostRun % MISS_STEP === 0) { S.pips--; if (S.pips <= 0) { paintHud(true); finish(false); return; } }
 	}
 }
 function breakCombo(kind, takePip){
@@ -1592,9 +1627,9 @@ function paintHud(force){
 	ui.combo.innerHTML = "×" + (Math.round(mult() * 100) / 100);
 	ui.combo.classList.toggle("on", S.combo > 2);
 	if (pop && !reduced){ ui.combo.classList.add("pop"); setTimeout(function(){ ui.combo.classList.remove("pop"); }, 200); }
-	var p = "", ero = S.lostRun % 6;
+	var p = "", ero = S.lostRun % MISS_STEP;
 	for (var i = 0; i < 3; i++)
-		p += '<span class="pip' + (i < S.pips ? (i === S.pips - 1 && ero >= 3 ? " drain" : (S.pips === 1 ? " low" : " full")) : "") + '"></span>';
+		p += '<span class="pip' + (i < S.pips ? (i === S.pips - 1 && ero >= MISS_STEP / 2 ? " drain" : (S.pips === 1 ? " low" : " full")) : "") + '"></span>';
 	ui.pips.innerHTML = p;
 	ui.tideLab.textContent = S.heat > 0.04 ? t("tide") + " " + Math.round(S.heat * 100) + "%" : "";
 	document.documentElement.style.setProperty("--heat", S.heat.toFixed(2));
@@ -2604,14 +2639,21 @@ window.__game = {
 	now:function(){ return S.now; },
 	jump:function(x){ if (S.piece) S.now = x; },
 		/* kind "clean" measures the rank ladder; "human" applies a deterministic
-		  per-index offset so the windows, the accuracy and the report all get used. */
+		  per-index offset so the windows, the accuracy and the report all get used;
+		  "sloppy" walks into the first twelve live notes late enough to lose them,
+		  then plays everything clean — the refund path under test; "drown" loses
+		  every live note to measure how many losses the budget really affords. */
 	autoplay:function(until, kind){
 		if (!S.piece) return 0;
 		var ev = S.piece.ev, n = 0;
 		for (var i = 0; i < ev.length; i++){
+			if (S.finished) break;
 			var e = ev[i];
 			if (until !== undefined && e.t > until) break;
 			if (e.hit || e.miss) continue;
+			if (kind === "sloppy" && !e.auto && S.sloppyN < 12){ S.sloppyN++; S.now = e.t + W_LATE + 0.01; missed(e); n++; continue; }
+			if (kind === "drown" && !e.auto){ S.now = e.t + W_LATE + 0.01; missed(e); n++; continue; }
+			if (e.auto){ S.now = e.t; resolve(e, 0, true); n++; continue; }
 			var d = 0;
 			if (kind === "human"){
 				var r = ((i * 2654435761) % 1000) / 1000;
@@ -2619,7 +2661,7 @@ window.__game = {
 				if (r > 0.975) { S.now = e.t; missed(e); n++; continue; }
 			}
 			S.now = e.t + d;
-			resolve(e, d, !!e.auto);
+			resolve(e, d, false);
 			n++;
 		}
 		return n;
@@ -2664,6 +2706,8 @@ window.__game = {
 	reset:function(){ save.board = {}; save.nick = ""; save.tut = 0; save.runs = 0; save.best = 0; persist(); },
 	fps:function(){ return fps; },
 	rank:function(s){ return rankFor(s); },
+	windows:function(){ return { perf:W_PERF, good:W_GOOD, late:W_LATE, sync:SYNC, laneFloor:MINLANE,
+		missStep:MISS_STEP, refund:REFUND_STREAK }; },
 	ranks:RANKS_AT, pieces:pieces, defs:PIECE_DEFS,
 	geom:function(){
 		return { ax:AX, w:W, h:H, dpr:DPR, uA:Math.round(uA), uB:Math.round(uB), umark:Math.round(UMARK),

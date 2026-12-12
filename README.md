@@ -3,7 +3,7 @@
 **Two currents, one mark, two hands — six original piano pieces in one HTML file. No dependencies, no assets, no network.**
 
 [![Play now](https://img.shields.io/badge/play-live%20demo-e8b04b?style=flat-square)](https://engincanklmci.github.io/tidemark/)
-![One file](https://img.shields.io/badge/one%20file-134%20KB-9a7b4f?style=flat-square)
+![One file](https://img.shields.io/badge/one%20file-137%20KB-9a7b4f?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-7fb069?style=flat-square)
 ![Requests](https://img.shields.io/badge/requests-after%20load-0-7fb069?style=flat-square)
 ![License MIT](https://img.shields.io/badge/license-MIT-4a6b8a?style=flat-square)
@@ -31,24 +31,31 @@ open index.html
 ```
 
 Double-clicking the file works. Nothing is fetched, nothing is uploaded, and the whole thing is
-137,305 bytes.
+140,124 bytes.
 
 ## 🎮 How it plays
 
 - **Two hands, six lanes.** Three lanes belong to the deep hand, three to the bright one. A note is
   answered where it touches the mark; early is `grazing`, late is `lost`, and a note that arrives on
-  both currents at once needs both hands in the same instant.
+  both currents at once needs both hands in the same instant. The windows are ±90 ms perfect,
+  ±150 ms good, ±180 ms late — and no two notes share a lane closer than 400 ms, so a tap can never
+  belong to two notes at once. The chart builder asserts that gap, not just hopes for it.
+- **Every piece eases you in.** The first two bars of any piece run at a 16% longer beat with roughly
+  half the melody notes, bars three and four take three quarters, and the notated density arrives
+  from bar five. The first thirty seconds of *Harbour Light* are a walk, not a run.
 - **Rehearse one hand.** The menu can lock the run to the deep or the bright hand while the other
   plays itself. Those runs are marked `solo` on the board and kept apart from both-hand scores.
 - **The tide is the timer.** Water climbs the staff while you hold a streak and drains when you drop
   it. A run that never loses a note finishes with the piece still in flood.
-- **Eighteen lost notes go under, not three.** Every miss costs the streak on the spot, but the staff
-  only drains a line on every sixth loss, and a 22-note hold buys one back — a slip is a setback, not
-  a verdict. The report measures what you actually struck: accuracy, the longest hold, two-hand
-  notes, time at the mark.
+- **Twenty-four lost notes go under, not three.** Every miss costs the streak on the spot, but the
+  staff only drains a line on every eighth loss, and an 18-note hold buys that line back and wipes
+  the ledger — a slip is a setback, not a verdict. The report measures what you actually struck:
+  accuracy, the longest hold, two-hand notes, time at the mark.
 - **Eight ranks from a harbour, not an army.** Drifter → Wader → Skiffhand → Boatman → Oarsman →
-  Navigator → Tidesworn → Harbourmaster, at 0 / 12 000 / 24 000 / 40 000 / 62 000 / 95 000 /
-  145 000 / 210 000. The ladder was measured against real clean runs, not guessed.
+  Navigator → Tidesworn → Harbourmaster, at 0 / 9 000 / 18 000 / 30 000 / 46 000 / 72 000 /
+  115 000 / 160 000. The ladder was measured against real clean runs on this build: a perfect *Low
+  Tide* scores ≈ 203 k, a perfect *Harbour Light* ≈ 35 k and lands on Boatman — the gentlest piece
+  can still crown a first clean run, and no rung sits above what a human clean run can reach.
 - **A nickname, not an account.** You type a name on the report and the run is kept on that device.
   There is no login, no server and no upload anywhere in the game.
 
@@ -111,17 +118,20 @@ mute and tutorial position. Clearing site data resets the game completely.
 ## 🧪 How it is tested
 
 `tools/test-tidemark.cjs` boots the shipped file in headless Chrome over the DevTools protocol and
-runs 22 gates against the real DOM, the real audio graph and the real save:
+runs 25 gates against the real DOM, the real audio graph and the real save:
 
 ```
-22 PASS / 0 FAIL
+25 PASS / 0 FAIL
 ```
 
 It asserts the things a screenshot cannot: that a fresh install opens on the tour with an empty
 board, that no string in the file contains `http://` or `https://`, that zero network requests
 follow the load, that the EN/TR swap changes the HUD and the colophon rather than only the menu,
 that progress survives a reload, that every theme is a measurably different palette, that there is
-no horizontal overflow at six viewports × five screens, and that mute builds no oscillators.
+no horizontal overflow at six viewports × five screens, that mute builds no oscillators — and, on
+the tuning side, that the late window stays below half the tightest same-lane gap in every piece,
+that every piece really opens thinner and slower than its own body, and that a player who drops
+twelve early notes can still finish and refund their way to a full staff.
 
 ```bash
 node tools/test-tidemark.cjs            # the gates
@@ -134,7 +144,7 @@ with; they are kept because they reproduce a claim in one command.
 ## 🗂 Repo layout
 
 ```
-index.html      the entire game (137,305 bytes, 2,682 lines)
+index.html      the entire game (140,124 bytes, 2,726 lines)
 docs/           screenshots taken by the harness against this file
 tools/          the assertion harness and the probes behind it
 ```
