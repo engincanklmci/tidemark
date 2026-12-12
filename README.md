@@ -3,7 +3,7 @@
 **Two currents, one mark, two hands — six original piano pieces in one HTML file. No dependencies, no assets, no network.**
 
 [![Play now](https://img.shields.io/badge/play-live%20demo-e8b04b?style=flat-square)](https://engincanklmci.github.io/tidemark/)
-![One file](https://img.shields.io/badge/one%20file-133%20KB-9a7b4f?style=flat-square)
+![One file](https://img.shields.io/badge/one%20file-134%20KB-9a7b4f?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-7fb069?style=flat-square)
 ![Requests](https://img.shields.io/badge/requests-after%20load-0-7fb069?style=flat-square)
 ![License MIT](https://img.shields.io/badge/license-MIT-4a6b8a?style=flat-square)
@@ -31,7 +31,7 @@ open index.html
 ```
 
 Double-clicking the file works. Nothing is fetched, nothing is uploaded, and the whole thing is
-136,464 bytes.
+137,305 bytes.
 
 ## 🎮 How it plays
 
@@ -134,7 +134,7 @@ with; they are kept because they reproduce a claim in one command.
 ## 🗂 Repo layout
 
 ```
-index.html      the entire game (136,464 bytes, 2,672 lines)
+index.html      the entire game (137,305 bytes, 2,682 lines)
 docs/           screenshots taken by the harness against this file
 tools/          the assertion harness and the probes behind it
 ```
