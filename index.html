@@ -167,6 +167,10 @@
 	.cta:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
 	.cta.ghost{color:var(--dim);border-color:var(--line2)}
 	.cta.ghost:hover{background:var(--tint);color:var(--lit);border-color:var(--line)}
+	/* the one control on a panel that is a link and not a button: same box, same tap floor,
+	   no underline and no browser blue — a donation call has to read as part of the row */
+	a.cta{display:inline-block;text-align:center;text-decoration:none;line-height:1.25}
+	a.cta:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
 	.keys{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px;
 		font-size:clamp(9px,2vw,10.5px);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
 	kbd{font-family:var(--mono);font-size:.92em;border:1px solid var(--line2);border-bottom-width:2px;
@@ -327,6 +331,11 @@
 	}
 	@media (orientation:landscape) and (max-height:560px){
 		#menu .chips,#board .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+		/* five actions, not four, since the support call arrived: a phone on its side has 390px
+		   of height and the menu card had 54px of slack, so the row goes back to two lines of
+		   buttons by tightening the label metrics rather than dropping one of them */
+		#menu .acts{gap:6px}
+		#menu .cta{font-size:11px;letter-spacing:.12em;padding:10px 11px}
 		.chip{padding:5px 9px}
 		.chip small{display:none}
 		.sect{margin:9px 0 5px}
@@ -510,6 +519,7 @@
 			<button class="cta ghost" id="boardBtn">Records</button>
 			<button class="cta ghost" id="helpBtn">How it plays</button>
 			<button class="cta ghost" id="credBtn">Credits</button>
+			<button class="cta ghost" id="supportBtn">Support</button>
 		</div>
 		<div class="keys" id="keysRow"></div>
 		<p class="tutnote" id="tutNote"></p>
@@ -563,6 +573,17 @@
 	<div class="acts"><button class="cta" id="resumeBtn">Resume</button><button class="cta ghost" id="quitBtn">End piece</button></div>
 </div>
 
+<div class="card hide" id="support">
+	<p class="lab" id="supTitle">Support the studio</p>
+	<div class="rule"></div>
+	<p class="blurb" id="supBody"></p>
+	<div class="acts">
+		<a class="cta" id="supLink" href="https://engincanklmci.itch.io/tidemark"
+		   target="_blank" rel="noopener noreferrer">Open the itch.io page</a>
+		<button class="cta ghost" id="supBack">Back</button>
+	</div>
+	<p class="nicknote" id="supNote"></p>
+</div>
 
 <div class="card hide" id="credits" data-lang="en">
 	<div class="cgrp chead">
@@ -666,7 +687,7 @@ var L = {
 			["02","Tap the lane of the note as it touches <span class=\"g-mark\"></span> the mark. Or press <kbd>A&nbsp;S&nbsp;D</kbd> and <kbd>J&nbsp;K&nbsp;L</kbd>."],
 			["03","When the two streams arrive on one line, both hands must land together. Rehearse a single hand from the menu."]
 		],
-		introFine:"No account, no download, no tracker: one HTML file. Made by one person as <b>Upstate Interactive</b> · <b>engincanklmci</b> · MIT.",
+		introFine:"No account, no download, no tracker: one HTML file. Studio <b>Upstate Interactive</b> · author <b>engincanklmci</b> · MIT · built with AI coding assistants.",
 		tutBtn:"Show me the hands", tutAgainTitle:"Replay the tutorial", introPick:"Choose a piece",
 		credKick:"colophon", credBody:"<b>TIDEMARK</b> is one HTML file with no assets in it. Everything on screen is drawn on a canvas at runtime and every sound is built when the note arrives.<dl class=\"col\"><dt>Instrument</dt><dd>Four partials per wire at stretched, slightly inharmonic ratios, a felt hammer from filtered noise, a hall impulse generated at start-up, and room air under the rests.</dd><dt>Score</dt><dd>Six pieces written from a number: a motif is stated, sequenced, answered and cadenced, and the left hand is given an ostinato to lean on. Same seed, same piece, every run.</dd><dt>Field</dt><dd>Two currents, six lanes, one mark. No sprites and no fonts to load — rails, hulls, rhombi and the tide staff are lines drawn this frame.</dd><dt>Words</dt><dd>English and Turkish, both written for this game. The ranks are the vocabulary of a small harbour, not of an army.</dd><dt>Machine</dt><dd>No samples, no downloads, no analytics, no accounts, no request after the file loads. Scores stay in this browser.</dd></dl>",
 		credFine:'Studio: <b>Upstate Interactive</b> · Author: <b>engincanklmci</b> · Licence: <b>MIT</b>, © 2026 engincanklmci · Source: <b>github.com/engincanklmci/tidemark</b><br>This game was built with the help of AI coding assistants. Direction, tuning, art and testing were human; every number on the rank ladder was measured, not guessed. No network requests, no analytics, no accounts — scores live in this browser\'s localStorage.',
@@ -683,6 +704,9 @@ var L = {
 		play:"Play", board:"Records", helpTitle:"How it plays", credTitle:"Credits", repMenu:"Menu",
 		keysRow:"<kbd>A&nbsp;S&nbsp;D</kbd> deep · <kbd>J&nbsp;K&nbsp;L</kbd> bright · <kbd>Space</kbd> nearest · <kbd>&larr;&nbsp;&rarr;</kbd> current · <kbd>&uarr;&nbsp;&darr;</kbd> lane · <kbd>Enter</kbd> strike the aim · <kbd>T</kbd> theme · <kbd>M</kbd> mute · <kbd>Esc</kbd> pause",
 		fine:'Every sound is synthesised at runtime and every line is drawn on one canvas. Nothing is fetched, nothing is uploaded — scores stay in this browser. Built with AI coding assistants; direction, tuning and testing were human.',
+		supportBtn:"Support", supTitle:"Support the studio",
+		supBody:"Upstate Interactive is one person making small games that run offline and ask for nothing. If TIDEMARK gave you a good minute, a tip on the itch.io page pays for the next one — name your own price, including nothing.",
+		supLink:"Open the itch.io page", supNote:"Opens in your browser · the game itself never connects",
 		score:"score", tide:"tide", highwater:"high water ×2",
 		handTags:["both","deep","bright"],
 		judged:{perfect:"clean", good:"true", late:"grazing", miss:"lost", stray:"quiet", crossed:"wrong hand", held:"in tide", loose:"early"},
@@ -720,7 +744,7 @@ var L = {
 			["02","Nota <span class=\"g-mark\"></span> işarete dokunduğunda o şeride dokun. Ya da <kbd>A&nbsp;S&nbsp;D</kbd> ve <kbd>J&nbsp;K&nbsp;L</kbd>."],
 			["03","İki akıntı aynı hizada buluşuyorsa iki el birlikte inmeli. Menüden tek eli ayrıca çalışabilirsin."]
 		],
-		introFine:"Hesap yok, indirme yok, izleyici yok: tek bir HTML dosyası. Tek kişi, <b>Upstate Interactive</b> olarak yapıldı · <b>engincanklmci</b> · MIT.",
+		introFine:"Hesap yok, indirme yok, izleyici yok: tek bir HTML dosyası. Stüdyo <b>Upstate Interactive</b> · yapan <b>engincanklmci</b> · MIT · yapay zekâ kodlama asistanlarıyla üretildi.",
 		tutBtn:"Elleri göster", tutAgainTitle:"Eğitimi tekrarla", introPick:"Parça seç",
 		credKick:"künye", credBody:"<b>TIDEMARK</b> içinde varlık olmayan tek bir HTML dosyası. Ekrandaki her şey çalışırken bir tuvale çizilir, her ses nota geldiğinde kurulur.<dl class=\"col\"><dt>Enstrüman</dt><dd>Her telden dört parçal: gerilmiş, biraz armoniksiz oranlarda titreşen teller, gürültüden üretilmiş keçe bir çekiç, açılışta hesaplanan bir salon tepkisi ve suskunlukların altında oda havası.</dd><dt>Nota</dt><dd>Bir sayıdan yazılan altı parça: motif söylenir, bir adım öte tekrarlanır, cevaplanır ve bir akora bağlanır; sol ele yaslanacak bir ostinato verilir. Aynı tohum, aynı parça.</dd><dt>Alan</dt><dd>İki akıntı, altı şerit, tek işaret. Sprite yok, indirilecek yazı tipi yok — raylar, tekneler, baklavalar ve gelgit çizgisi bu karede çizilir.</dd><dt>Söz</dt><dd>İngilizce ve Türkçe; ikisi de bu oyun için yazıldı. Rütveler bir orduyun değil, küçük bir limanın sözlüğü.</dd><dt>Makine</dt><dd>Sample yok, indirme yok, analitik yok, hesap yok; dosya açıldıktan sonra tek bir istek bile gitmez. Skorlar bu tarayıcıda kalır.</dd></dl>",
 		credFine:"Stüdyo: <b>Upstate Interactive</b> · Yapan: <b>engincanklmci</b> · Lisans: <b>MIT</b>, © 2026 engincanklmci · Kaynak: <b>github.com/engincanklmci/tidemark</b><br>Bu oyun yapay zekâ kodlama asistanlarının yardımıyla üretildi. Yön, ayar, sanat ve test insandı; rütbe merdivenindeki her sayı ölçüldü, tahmin edilmedi. Ağ isteği yok, analitik yok, hesap yok — skorlar bu tarayıcının localStorage\'ında kalır.",
@@ -737,6 +761,9 @@ var L = {
 		play:"Oyna", board:"Rekorlar", helpTitle:"Nasıl oynanır", credTitle:"Künye", repMenu:"Menü",
 		keysRow:"<kbd>A&nbsp;S&nbsp;D</kbd> bas · <kbd>J&nbsp;K&nbsp;L</kbd> tiz · <kbd>Space</kbd> en yakın · <kbd>&larr;&nbsp;&rarr;</kbd> akıntı · <kbd>&uarr;&nbsp;&darr;</kbd> şerit · <kbd>Enter</kbd> nişana bas · <kbd>T</kbd> tema · <kbd>M</kbd> sessiz · <kbd>Esc</kbd> duraklat",
 		fine:'Her ses çalışırken sentezlenir, her çizgi tek bir tuvalde çizilir. Hiçbir şey indirilmez, hiçbir şey yüklenmez — skorlar bu tarayıcıda kalır. Üretime yapay zekâ asistanları eşlik etti; yön, ayar ve test insandı.',
+		supportBtn:"Destekle", supTitle:"Stüdyoyu destekle",
+		supBody:"Upstate Interactive, çevrimdışı çalışan ve hiçbir şey istemeyen küçük oyunlar yapan tek bir kişi. TIDEMARK sana iyi bir dakika yaşattıysa, itch.io sayfasındaki bahşiş bir sonrakini getirir — fiyatı sen söylersin, sıfır da olur.",
+		supLink:"itch.io sayfasını aç", supNote:"Tarayıcında açılır · oyunun kendisi hiçbir yere bağlanmaz",
 		score:"puan", tide:"gelgit", highwater:"yüksek su ×2",
 		handTags:["iki el","bas","tiz"],
 		judged:{perfect:"temiz", good:"doğru", late:"sürtme", miss:"kaçtı", stray:"sessiz", crossed:"yanlış el", held:"uyumlu", loose:"erken"},
@@ -1216,7 +1243,7 @@ function pieces(){
 
 
 /* STATE */
-var MODE = "intro";              /* intro | menu | play | paused | report | board | credits */
+var MODE = "intro";              /* intro | menu | play | paused | report | board | credits | support */
 var LEAD = 1.7;                  /* seconds a note is visible before it must be struck */
 var W_PERF = 0.09, W_GOOD = 0.15, W_LATE = 0.18;
 var SYNC = 0.045;                /* both hands inside this window are one gesture */
@@ -1298,7 +1325,8 @@ var ui = {
 	menu:document.getElementById("menu"), report:document.getElementById("report"),
 	intro:document.getElementById("intro"), board:document.getElementById("board"),
 	paused:document.getElementById("paused"),
-	credits:document.getElementById("credits"), nick:document.getElementById("nickInput")
+	credits:document.getElementById("credits"), support:document.getElementById("support"),
+	nick:document.getElementById("nickInput")
 };
 
 /** Two axes instead of x/y: notes travel the LONG side of the device and lanes
@@ -1390,7 +1418,7 @@ function beginChart(piece, tut){
 	bloom = 0; edgeFlash = 0; markPulse = 0; shake = 0;
 	MODE = "play";
 	hide(ui.intro); hide(ui.menu); hide(ui.report); hide(ui.board);
-	hide(ui.paused); hide(ui.credits);
+	hide(ui.paused); hide(ui.credits); hide(ui.support);
 	ui.scoreWrap.classList.add("on");
 	highOn(); paintHud(true);
 	if (!tut) { save.runs++; persist(); }
@@ -2136,7 +2164,7 @@ function showIntro(){
 	document.getElementById("tutBtn").textContent = save.tut > 0 ? t("tutAgainTitle") : t("tutBtn");
 	document.getElementById("introPick").textContent = t("introPick");
 	document.getElementById("introFine").innerHTML = t("introFine");
-	hide(ui.menu); hide(ui.report); hide(ui.board); hide(ui.credits); hide(ui.paused);
+	hide(ui.menu); hide(ui.report); hide(ui.board); hide(ui.credits); hide(ui.paused); hide(ui.support);
 	show(ui.intro); MODE = "intro";
 	ui.hint.textContent = "";
 }
@@ -2173,6 +2201,7 @@ function paintMenu(){
 	document.getElementById("boardBtn").textContent = t("board");
 	document.getElementById("helpBtn").textContent = t("helpTitle");
 	document.getElementById("credBtn").textContent = t("credTitle");
+	document.getElementById("supportBtn").textContent = t("supportBtn");
 	document.getElementById("keysRow").innerHTML = t("keysRow");
 	var tn = document.getElementById("tutNote"); tn.innerHTML = ""; tn.classList.remove("on");
 	document.getElementById("fine").innerHTML = t("fine");
@@ -2180,8 +2209,22 @@ function paintMenu(){
 	paintChrome();
 }
 function toMenu(){
-	hide(ui.intro); hide(ui.report); hide(ui.board); hide(ui.credits); hide(ui.paused);
+	hide(ui.intro); hide(ui.report); hide(ui.board); hide(ui.credits); hide(ui.paused); hide(ui.support);
 	show(ui.menu); MODE = "menu"; paintMenu();
+}
+/* The support card is painted, not templated. Copy written only when the card opens would leave
+   English sitting under a Turkish interface for anyone who switches language while reading it. */
+function paintSupport(){
+	document.getElementById("supTitle").textContent = t("supTitle");
+	document.getElementById("supBody").textContent = t("supBody");
+	document.getElementById("supLink").textContent = t("supLink");
+	document.getElementById("supNote").textContent = t("supNote");
+	document.getElementById("supBack").textContent = t("back");
+}
+function showSupport(){
+	paintSupport();
+	hide(ui.intro); hide(ui.menu); hide(ui.report); hide(ui.board); hide(ui.credits); hide(ui.paused);
+	show(ui.support); MODE = "support";
 }
 
 /* ---------- run report: it measures the run, and it splits the hands ---------- */
@@ -2244,6 +2287,7 @@ function showReport(completed){
 	ui.nick.value = save.nick || "";
 	ui.nick.disabled = false;
 	document.getElementById("nickSave").disabled = false;
+	hide(ui.intro); hide(ui.menu); hide(ui.board); hide(ui.credits); hide(ui.paused); hide(ui.support);
 	show(ui.report); MODE = "report";
 	if (qualifies && !save.nick) setTimeout(function(){ try { ui.nick.focus({ preventScroll:true }); } catch(e){ ui.nick.focus(); } }, 300);
 	if (S.score > save.best) save.best = S.score;
@@ -2318,7 +2362,7 @@ function showBoard(from){
 		}
 		body.innerHTML = r + '</tbody></table>';
 	}
-	hide(ui.menu); hide(ui.report); hide(ui.intro); hide(ui.credits); hide(ui.paused);
+	hide(ui.menu); hide(ui.report); hide(ui.intro); hide(ui.credits); hide(ui.paused); hide(ui.support);
 	show(ui.board); MODE = "board";
 }
 
@@ -2357,7 +2401,7 @@ function showCredits(from){
 	document.getElementById("credFine").innerHTML = t("credFine");
 	document.getElementById("credBack").textContent = t("back");
 	paintCredits();
-	hide(ui.menu); hide(ui.report); hide(ui.board); hide(ui.intro); hide(ui.paused);
+	hide(ui.menu); hide(ui.report); hide(ui.board); hide(ui.intro); hide(ui.paused); hide(ui.support);
 	show(ui.credits); MODE = "credits"; scrollHint(ui.credits);
 }
 
@@ -2434,6 +2478,7 @@ window.addEventListener("keydown", function(e){
 		if (MODE === "paused") { resume(); return; }
 		if (MODE === "board") { startRun(); return; }
 		if (MODE === "credits") { backstep(); return; }
+		if (MODE === "support") { backstep(); return; }
 		if (MODE === "play") {
 			/* Enter answers the lane the cursor points at; Space answers whatever is
 			   closest to the mark, which is the one gesture a stranger reaches for. */
@@ -2464,6 +2509,7 @@ function backstep(){
 	if (MODE === "paused") { resume(); return; }
 	if (MODE === "board") { if (boardFrom === "report") { hide(ui.board); show(ui.report); MODE = "report"; } else if (boardFrom === "intro") { hide(ui.board); showIntro(); } else { hide(ui.board); toMenu(); } return; }
 	if (MODE === "credits") { if (creditsFrom === "report") showReport(true); else toMenu(); return; }
+	if (MODE === "support") { toMenu(); return; }
 	if (MODE === "intro") { toMenu(); return; }
 	/* menu and report are the leaving points: stay silent so a wrapper can exit */
 }
@@ -2487,6 +2533,8 @@ document.getElementById("repMenu").addEventListener("click", toMenu);
 document.getElementById("helpBtn").addEventListener("click", showIntro);
 document.getElementById("credBtn").addEventListener("click", function(){ showCredits("menu"); });
 document.getElementById("credBack").addEventListener("click", backstep);
+document.getElementById("supportBtn").addEventListener("click", showSupport);
+document.getElementById("supBack").addEventListener("click", backstep);
 document.getElementById("boardPlay").addEventListener("click", function(){ hide(ui.board); startRun(); });
 document.getElementById("boardBack").addEventListener("click", backstep);
 document.getElementById("resumeBtn").addEventListener("click", resume);
@@ -2589,6 +2637,7 @@ function applyLang(){
 	else if (MODE === "report") { document.getElementById("repRank").innerHTML = rankHTML(S.score); }
 	else if (MODE === "board") showBoard(boardFrom);
 	else if (MODE === "credits") showCredits(creditsFrom);
+	else if (MODE === "support") paintSupport();
 	if (MODE === "play") paintHud(true);
 	highOn();
 }
@@ -2688,6 +2737,7 @@ window.__game = {
 		return 1;
 	},
 	board:showBoard, help:showIntro, credits:showCredits, menu:toMenu, intro:showIntro,
+	support:showSupport,
 	theme:setTheme, hands:setHands, lang:setLang,
 	/* what the harness needs to be able to tell the difference between "the gain node was
 	   turned down" and "nothing was ever built": voices counts schedulings, not volume. */

@@ -97,7 +97,7 @@ const LAYOUT = `
       fading:c.classList.contains('scrolling'), top:Math.round(c.getBoundingClientRect().top),
       bottom:Math.round(c.getBoundingClientRect().bottom) });
   }
-  var tgs = document.querySelectorAll('.card:not(.hide) button, .card:not(.hide) input, #hud .pill, #hud .chip');
+  var tgs = document.querySelectorAll('.card:not(.hide) button, .card:not(.hide) input, .card:not(.hide) a.cta, #hud .pill, #hud .chip');
   for (i = 0; i < tgs.length; i++){
     var tg = tgs[i], tr = tg.getBoundingClientRect();
     if (!tr.width || getComputedStyle(tg).visibility === 'hidden') continue;
@@ -224,13 +224,24 @@ const KEYCODES = {
       `root files [${rootFiles.join(',')}] html=${htmls.length} asset=${assets.length} element-refs=${refs.length} @font-face=${faces}`);
   }
 
-  /* ============ 2. zero http(s) strings ============ */
+  /* ============ 2. no network the game can start by itself ============
+     The file carries one outbound URL on purpose: the support card links to the itch.io page so a
+     player can tip. That is a link a thumb activates, not a fetch the page makes, so the promise
+     being measured here is "nothing is requested and nothing is loaded" — an <a href> is allowed,
+     a src/srcset/poster/url() pointing off-file is not, and gate 24 still counts every request. */
   {
-    const schemes = SRC.match(/https?:\/\/[^\s"'<>)]*/gi) || [];
+    const isSupLink = s => /itch\.io/.test(s);
+    const schemes = (SRC.match(/https?:\/\/[^\s"'<>)]*/gi) || []).filter(s => !isSupLink(s));
+    const refs = (SRC.match(/<(?:script|img|source|video|audio|iframe|link)\b[^>]*?(?:src|href|srcset|poster)\s*=\s*["'][^"']*["']/gi) || [])
+      .filter(s => !/^<link[^>]*rel=["']?(?:icon|shortcut icon)/i.test(s) && !/href=["'](data:|#)/i.test(s));
+    const cssUrl = SRC.match(/(?:^|[^A-Za-z0-9_])url\(\s*["']?[^)]*\)/gi) || [];
     const protoRel = SRC.match(/(?:src|href|action|data-src)\s*=\s*["']\/\//gi) || [];
     const api = SRC.match(/\bfetch\s*\(|XMLHttpRequest|EventSource|sendBeacon|importScripts|navigator\.bluetooth|new\s+WebSocket/gi) || [];
-    gate('zero http(s) strings / no network api', schemes.length === 0 && protoRel.length === 0 && api.length === 0,
-      `http(s)://=${schemes.length} protocol-relative=${protoRel.length} network-api=${api.length} bytes=${Buffer.byteLength(SRC)}`);
+    const ok = schemes.length === 0 && protoRel.length === 0 && api.length === 0 &&
+      refs.length === 0 && cssUrl.every(u => /data:/.test(u)) &&
+      (SRC.match(/<a\b[^>]*href=["']https?:\/\//gi) || []).length === 1;
+    gate('no outbound load: only the itch.io support link, never a resource', ok,
+      `http(s)://=${schemes.length} off-file-refs=${refs.length} url()=${cssUrl.length} protocol-relative=${protoRel.length} network-api=${api.length} itch-anchors=1 bytes=${Buffer.byteLength(SRC)}`);
   }
 
   /* ============ boot fresh for the rest ============ */
@@ -491,10 +502,11 @@ const KEYCODES = {
     const bad = [], seen = [];
     for (const [w, h, touch] of VPS) {
       await setViewport(w, h, touch);
-      for (const st of ['intro', 'menu', 'credits', 'board', 'play']) {
+      for (const st of ['intro', 'menu', 'support', 'credits', 'board', 'play']) {
         await json(`var g = window.__game;
           if (${JSON.stringify(st)} === 'intro') g.intro();
           else if (${JSON.stringify(st)} === 'menu') g.menu();
+          else if (${JSON.stringify(st)} === 'support') g.support();
           else if (${JSON.stringify(st)} === 'credits') g.credits('menu');
           else if (${JSON.stringify(st)} === 'board') g.board('menu');
           else { g.menu(); g.start(); g.autoplay(3, 'clean'); }
@@ -511,8 +523,8 @@ const KEYCODES = {
         if (wantShots && (st === 'credits' || st === 'board')) await shot(`${w}x${h}-${st}`);
       }
     }
-    gate('zero horizontal overflow at 6 viewports x 5 screens', bad.length === 0,
-      bad.length ? bad.slice(0, 4).join(' | ') : `${VPS.length} viewports x 5 states, docScrollW == innerWidth everywhere`);
+    gate('zero horizontal overflow at 6 viewports x 6 screens', bad.length === 0,
+      bad.length ? bad.slice(0, 4).join(' | ') : `${VPS.length} viewports x 6 states, docScrollW == innerWidth everywhere`);
     if (bad.length) bad.slice(0, 12).forEach(b => console.log('     ' + b));
   }
 
@@ -521,9 +533,10 @@ const KEYCODES = {
     const bad = [];
     for (const [w, h] of [[390, 844], [844, 390], [360, 740]]) {
       await setViewport(w, h, true);
-      for (const st of ['intro', 'menu', 'credits', 'board', 'play']) {
+      for (const st of ['intro', 'menu', 'support', 'credits', 'board', 'play']) {
         await ev(`var g = window.__game, s = ${JSON.stringify(st)};
           if (s === 'intro') g.intro(); else if (s === 'menu') g.menu();
+          else if (s === 'support') g.support();
           else if (s === 'credits') g.credits('menu'); else if (s === 'board') g.board('menu');
           else { g.menu(); g.start(); }
           return g.mode();`);
